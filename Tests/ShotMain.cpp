@@ -273,6 +273,10 @@ template <typename Click> static void rudeHost (TidewireEditor& e, juce::TextEdi
         const int a = keys (host, { VK_DOWN }); const auto one = p.presetName; const int b = keys (host, { VK_DOWN }); const auto two = p.presetName; const int c = keys (host, { VK_UP });
         check (a + b + c == 0 && one != two && p.presetName == one && browser.isVisible() && list->isRowSelected (list->getSelectedRow()) && browser.title (list->getSelectedRow()) == one, searching ? "arrows move through the matches while searching" : "arrows move through the sounds");
     }
+    {
+        browser.setVisible (false); search.clear(); browser.open(); pump (50); const int end = browser.count() - 1; list->selectRow (0); const int a = keys (host, { VK_UP }); const bool top = p.presetName == browser.title (0) && list->getSelectedRow() == 0;
+        list->selectRow (end); const int b = keys (host, { VK_DOWN }); check (end > 500 && a + b == 0 && top && p.presetName == browser.title (end) && list->getSelectedRow() == end, "the arrows stop at the first and the last sound");
+    }
     PostMessageW (host, WM_LBUTTONDOWN, 0, 0); pump (60); check (keys (host, { VK_DOWN }) == 1, "after a click in the host the arrows are the host's again");
     browser.setVisible (false); browser.open(); browser.setVisible (false); check (keys (host, { VK_DOWN, VK_UP }) == 2, "and when the browser is closed");
     UnhookWindowsHookEx (h); pump (50); SetFocus (host); pump (50);
