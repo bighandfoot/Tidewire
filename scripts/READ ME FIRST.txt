@@ -1,0 +1,15 @@
+Tidewire: free wavetable synth (VST3 and standalone, Windows 10/11, 64-bit)
+
+INSTALL
+1. Unzip the whole folder.
+2. Close FL Studio (or your other music program).
+3. Double-click "Install Tidewire.bat" and click Yes when Windows asks for permission.
+4. In FL Studio: Options > Manage plugins > Find installed plugins. Then add Tidewire as a generator.
+
+If Windows says "Windows protected your PC", click More info > Run anyway. The files aren't code-signed.
+To install by hand, copy the Tidewire.vst3 folder into C:\Program Files\Common Files\VST3
+To try it without a music program, open "Tidewire (standalone).exe".
+
+Guide and source code: https://github.com/bighandfoot/Tidewire
+Free software under the GNU AGPLv3, without any warranty. See LICENSE.txt and THIRD_PARTY_NOTICES.md.
+VST is a registered trademark of Steinberg Media Technologies GmbH.
