@@ -5,6 +5,8 @@ namespace ui
 {
 class Root;
 }
+// Where the Support button sends people.
+inline constexpr const char* tidewireSupportUrl = "https://ko-fi.com/bighandfoot";
 class TidewireEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
@@ -62,7 +64,7 @@ public:
 private:
     void animate(); void menu(); Dial* dialAt (juce::Point<float>);
     TidewireEditor& editor; int page = Sound; juce::String hint, presetShown; int voicesShown = -1;
-    std::array<std::unique_ptr<Push>, NumPages> tabs; Push prev, next, name, options, themeButton; Meter meter; Dial master;
+    std::array<std::unique_ptr<Push>, NumPages> tabs; Push prev, next, name, options, themeButton, support; Meter meter; Dial master;
     std::vector<std::unique_ptr<Plug>> plugs; DialSet macros, voice; Valve mono, legato;
     SoundPage sound; FxPage effects; RoutingPage routing; CurveEditor curves; Backdrop backdrop; double lastFrame = 0, paintStart = 0; float paintMs = 0; int framesLeft = 0; Wheel bend, mod; juce::MidiKeyboardComponent keys; WireLayer wire;
 };

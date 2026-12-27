@@ -109,7 +109,7 @@ private:
 class Push : public juce::Component
 {
 public:
-    enum class Icon { None, Left, Right, Cross, Star }; // the star stands beside the text and fills when the button is on
+    enum class Icon { None, Left, Right, Cross, Star, Heart }; // the star stands beside the text and fills when the button is on; the heart is always filled and gives the text its colour
     Push (juce::String text, std::function<void()> click, juce::String help, Icon icon = Icon::None);
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override { repaint(); }

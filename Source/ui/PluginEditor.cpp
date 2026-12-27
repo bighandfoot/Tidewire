@@ -31,6 +31,7 @@ Root::Root (TidewireProcessor& p, TidewireEditor& ed)
     : cx (p), presets (cx), tables (cx), tablePage (cx), editor (ed),
       prev ({}, [this] { presets.step (-1); }, "Previous preset.", Push::Icon::Left), next ({}, [this] { presets.step (1); }, "Next preset.", Push::Icon::Right),
       name ({}, [this] { if (presets.isVisible()) presets.setVisible (false); else { looks.setVisible (false); presets.open(); } }, "Current preset.  Click to browse, search and save."), options ("Options", [this] { menu(); }, "Window size and a fresh start."), themeButton ("Themes", [this] { if (looks.isVisible()) looks.setVisible (false); else { showPage (page); looks.show (editor.moving()); } }, "Colours and backgrounds."),
+      support ("Support", [] { juce::URL (tidewireSupportUrl).launchInDefaultBrowser(); }, "Tidewire is free.  If it helps your music, you can support its development (opens your web browser).", Push::Icon::Heart),
       meter (cx), master (cx, gMaster, "Master"), mono (cx, gMono, "Mono", "Plays one note at a time."), legato (cx, gLegato, "Legato", "In mono, overlapping notes slide without restarting the envelopes."),
       sound (cx), effects (cx), routing (cx), curves (cx), bend (cx, true), mod (cx, false), keys (p.keyboard, juce::MidiKeyboardComponent::horizontalKeyboard), wire (cx)
 {
@@ -41,7 +42,7 @@ Root::Root (TidewireProcessor& p, TidewireEditor& ed)
     static juce::Colour (*const macroColour)() = [] { return srcColour (srcMacro2); };
     for (int m = 0; m < numMacros; ++m) { macros.push_back (std::make_unique<Dial> (cx, macro1 + m, "", macroColour)); addAndMakeVisible (*macros.back()); }
     for (auto& [q, n] : { std::pair<int, const char*> { gVoices, "Voices" }, { gGlide, "Glide" }, { gBend, "Bend" }, { gVelo, "Velocity" } }) { voice.push_back (std::make_unique<Dial> (cx, q, n)); addAndMakeVisible (*voice.back()); }
-    for (juce::Component* k : { (juce::Component*) &prev, (juce::Component*) &next, (juce::Component*) &name, (juce::Component*) &options, (juce::Component*) &themeButton, (juce::Component*) &meter, (juce::Component*) &master, (juce::Component*) &mono, (juce::Component*) &legato,
+    for (juce::Component* k : { (juce::Component*) &prev, (juce::Component*) &next, (juce::Component*) &name, (juce::Component*) &options, (juce::Component*) &themeButton, (juce::Component*) &support, (juce::Component*) &meter, (juce::Component*) &master, (juce::Component*) &mono, (juce::Component*) &legato,
                                 (juce::Component*) &sound, (juce::Component*) &effects, (juce::Component*) &routing, (juce::Component*) &curves, (juce::Component*) &bend, (juce::Component*) &mod, (juce::Component*) &keys }) addAndMakeVisible (k);
     addChildComponent (tablePage); addChildComponent (tables); addChildComponent (presets); addChildComponent (looks); looks.pick = [this] (int i) { editor.setTheme (i); }; looks.setMotion = [this] (bool b) { editor.setMotion (b); looks.showMotion (b); }; addAndMakeVisible (wire);
     const bool standalone = p.wrapperType == juce::AudioProcessor::wrapperType_Standalone; // in a host, typing must keep reaching the host
@@ -101,8 +102,9 @@ void Root::menu()
     juce::PopupMenu m, s; const int now = juce::roundToInt (100.0f * (float) editor.getWidth() / (float) TidewireEditor::baseW); for (int z : { 75, 100, 125, 150, 175, 200 }) s.addItem (z, juce::String (z) + " %", true, z == now);
     m.addSubMenu ("Window size", s); m.addSeparator(); m.addItem (3, "Start from an empty sound"); m.addSeparator();
     juce::PopupMenu a; a.addItem (90, "Tidewire " + juce::String (TW_VERSION), false); a.addItem (91, "Copyright (C) 2026 bighandfoot", false); a.addItem (92, "Free software under the GNU AGPLv3, without any warranty.", false); a.addItem (93, "You may share and change it under that licence.", false); a.addItem (4, "Source code and licence (opens your browser)"); m.addSubMenu ("About", a);
+    m.addItem (5, juce::String::fromUTF8 ("\xe2\x99\xa5 Support Tidewire"));
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (options), [safe = juce::Component::SafePointer<Root> (this)] (int r)
-    { if (safe == nullptr || r == 0) return; if (r == 3) safe->cx.proc.loadPreset (0); else if (r == 4) juce::URL ("https://github.com/bighandfoot/Tidewire").launchInDefaultBrowser(); else safe->editor.setScale ((float) r / 100.0f); });
+    { if (safe == nullptr || r == 0) return; if (r == 3) safe->cx.proc.loadPreset (0); else if (r == 4) juce::URL ("https://github.com/bighandfoot/Tidewire").launchInDefaultBrowser(); else if (r == 5) juce::URL (tidewireSupportUrl).launchInDefaultBrowser(); else safe->editor.setScale ((float) r / 100.0f); });
 }
 // The background moves 20 times a second while there is sound and 12 in silence, and less often where drawing the window takes long.
 void Root::animate()
@@ -127,7 +129,7 @@ void Root::paint (juce::Graphics& g)
 void Root::resized()
 {
     int x = 142; for (auto& b : tabs) { b->setBounds (x, 11, 84, 26); x += 88; }
-    prev.setBounds (520, 11, 26, 26); name.setBounds (550, 11, 270, 26); next.setBounds (824, 11, 26, 26); options.setBounds (866, 11, 74, 26); themeButton.setBounds (944, 11, 74, 26); meter.setBounds (1068, 10, 100, 11); master.setBounds (1176, 0, 56, 52);
+    prev.setBounds (506, 11, 26, 26); name.setBounds (536, 11, 258, 26); next.setBounds (798, 11, 26, 26); options.setBounds (836, 11, 68, 26); themeButton.setBounds (908, 11, 68, 26); support.setBounds (980, 11, 78, 26); meter.setBounds (1068, 10, 100, 11); master.setBounds (1176, 0, 56, 52);
     int y = 62; for (int s = 1; s < srcMacro1; ++s) { plugs[(size_t) s - 1]->setBounds (16, y, 132, 25); y += 28; if (s == srcEnv3 || s == srcLfo4) y += 7; } y += 10;
     for (int m = 0; m < numMacros; ++m) { const int cx0 = 16 + (m % 2) * 67, cy = y + (m / 2) * 114; macros[(size_t) m]->setBounds (cx0, cy, 65, 82); plugs[(size_t) (srcMacro1 - 1 + m)]->setBounds (cx0, cy + 82, 65, 24); }
     for (juce::Component* k : { (juce::Component*) &sound, (juce::Component*) &effects, (juce::Component*) &routing }) k->setBounds (164, 54, 1068, 388); curves.setBounds (164, 450, 1068, 226); tablePage.setBounds (164, 54, 1068, 622); tables.setBounds (164, 54, 1068, 388); presets.setBounds (164, 54, 1068, 622); looks.setBounds (164, 54, 1068, 622);

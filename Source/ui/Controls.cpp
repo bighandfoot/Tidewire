@@ -330,21 +330,29 @@ void Valve::mouseDown (const juce::MouseEvent&) { cx.proc.setValue (param, cx.pr
 // ------------------------------------------------------------------ Push
 Push::Push (juce::String t, std::function<void()> f, juce::String help, Icon i) : onClick (std::move (f)), text (std::move (t)), icon (i) { setHelpText (help); }
 juce::Path starPath (juce::Point<float> centre, float radius) { juce::Path p; p.addStar (centre, 5, radius * 0.45f, radius); return p.createPathWithRoundedCorners (radius * 0.14f); }
+static juce::Path heartPath (juce::Point<float> c, float r)
+{
+    juce::Path p; p.startNewSubPath (c.x, c.y - r * 0.45f);
+    p.cubicTo (c.x + r * 0.35f, c.y - r * 1.25f, c.x + r * 1.7f, c.y - r * 0.55f, c.x, c.y + r * 0.95f);
+    p.cubicTo (c.x - r * 1.7f, c.y - r * 0.55f, c.x - r * 0.35f, c.y - r * 1.25f, c.x, c.y - r * 0.45f);
+    p.closeSubPath(); return p;
+}
 void Push::paint (juce::Graphics& g)
 {
     const auto& t = th(); auto r = getLocalBounds().toFloat().reduced (0.5f);
     const bool down = isMouseButtonDown(), over = isMouseOver();
     g.setColour (on ? t.copper : down ? t.line : over ? t.raised.brighter (0.12f) : t.raised.withAlpha (isEnabled() ? 1.0f : 0.4f));
     g.fillRoundedRectangle (r, 5.0f);
-    g.setColour (on ? t.well : isEnabled() ? t.text : t.dim.withAlpha (0.5f));
+    g.setColour (on ? t.well : ! isEnabled() ? t.dim.withAlpha (0.5f) : icon == Icon::Heart ? t.copper : t.text);
     const auto c = r.getCentre(); juce::Path p;
     if (icon == Icon::Left)       { p.startNewSubPath (c.x + 2.5f, c.y - 5); p.lineTo (c.x - 2.5f, c.y); p.lineTo (c.x + 2.5f, c.y + 5); }
     else if (icon == Icon::Right) { p.startNewSubPath (c.x - 2.5f, c.y - 5); p.lineTo (c.x + 2.5f, c.y); p.lineTo (c.x - 2.5f, c.y + 5); }
     else if (icon == Icon::Cross) { p.startNewSubPath (c.x - 3.5f, c.y - 3.5f); p.lineTo (c.x + 3.5f, c.y + 3.5f); p.startNewSubPath (c.x + 3.5f, c.y - 3.5f); p.lineTo (c.x - 3.5f, c.y + 3.5f); }
     if (! p.isEmpty()) g.strokePath (p, juce::PathStrokeType (1.7f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     if (icon == Icon::Star) { const auto s = starPath ({ r.getX() + 16, c.y }, 7); on ? g.fillPath (s) : g.strokePath (s, juce::PathStrokeType (1.3f)); }
+    if (icon == Icon::Heart) g.fillPath (heartPath ({ r.getX() + 16, c.y + 0.5f }, 5.5f));
     g.setFont (font (12.5f, on));
-    if (text.isNotEmpty()) g.drawFittedText (text, getLocalBounds().withTrimmedLeft (icon == Icon::Star ? 20 : 0).reduced (6, 0), juce::Justification::centred, 1, 0.8f);
+    if (text.isNotEmpty()) g.drawFittedText (text, getLocalBounds().withTrimmedLeft (icon == Icon::Star || icon == Icon::Heart ? 20 : 0).reduced (6, 0), juce::Justification::centred, 1, 0.8f);
 }
 void Push::mouseUp (const juce::MouseEvent& e) { repaint(); if (isEnabled() && getLocalBounds().contains (e.getPosition()) && onClick) onClick(); }
 
