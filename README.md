@@ -109,6 +109,7 @@ To install by hand instead, copy the `Tidewire.vst3` folder into `C:\Program Fil
 | Modulate a control | Drag a wire onto it from the list on the left |
 | Change the modulation amount | Drag the ring around the control |
 | Use your own audio as a wavetable | Drop the file on an oscillator |
+| Go to the next or previous sound | ↑ / ↓ while the browser is open, also while searching |
 | Keep a sound under Favorites | Click its star in the browser |
 | Change the window size | **Options → Window size** (75 % to 200 %), or drag the corner |
 

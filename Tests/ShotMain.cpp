@@ -267,7 +267,15 @@ template <typename Click> static void rudeHost (TidewireEditor& e, juce::TextEdi
         const int n2 = type (to, steal ? "62" : "37"); const int n3 = keys (to, { VK_RETURN }); say (n2 == 0 && n3 == 0 && std::abs (p.value (tw::aPos) - before) > 1e-4f, "typing a number into a dial sets it"); std::printf ("      position %.3f -> %.3f\n", before, p.value (tw::aPos));
         browser.open(); pump (50); stealFocus = false;
     }
-    browser.setVisible (false); UnhookWindowsHookEx (h); pump (50); SetFocus (host); pump (50);
+    for (bool searching : { false, true })
+    {
+        browser.setVisible (false); browser.open(); p.loadPreset (3); if (searching) { click (search, search); type (host, "a"); } pump (50);
+        const int a = keys (host, { VK_DOWN }); const auto one = p.presetName; const int b = keys (host, { VK_DOWN }); const auto two = p.presetName; const int c = keys (host, { VK_UP });
+        check (a + b + c == 0 && one != two && p.presetName == one && browser.isVisible() && list->isRowSelected (list->getSelectedRow()) && browser.title (list->getSelectedRow()) == one, searching ? "arrows move through the matches while searching" : "arrows move through the sounds");
+    }
+    PostMessageW (host, WM_LBUTTONDOWN, 0, 0); pump (60); check (keys (host, { VK_DOWN }) == 1, "after a click in the host the arrows are the host's again");
+    browser.setVisible (false); browser.open(); browser.setVisible (false); check (keys (host, { VK_DOWN, VK_UP }) == 2, "and when the browser is closed");
+    UnhookWindowsHookEx (h); pump (50); SetFocus (host); pump (50);
 }
 static int keyboardTest()
 {

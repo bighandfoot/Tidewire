@@ -13,6 +13,14 @@ struct Session
     HWND window = nullptr; HHOOK keys = nullptr, messages = nullptr;
    #endif
 };
+struct Arrows
+{
+    juce::Component::SafePointer<juce::Component> list; std::function<void (int)> move;
+   #if JUCE_WINDOWS
+    HWND window = nullptr; HHOOK keys = nullptr, messages = nullptr;
+   #endif
+};
+Arrows arrowKeys;
 Session session; // one keyboard, so one box at a time, shared by all open editors
 
 #if JUCE_WINDOWS
@@ -29,9 +37,19 @@ int juceKey (WPARAM vk)
         case VK_TAB: return K::tabKey; case VK_INSERT: return K::insertKey; default: return 0;
     }
 }
+bool takeArrow (WPARAM vk, bool down)
+{
+    if (arrowKeys.keys == nullptr) return false;
+    if (vk >= VK_F1 && vk <= VK_F24) { if (down) HostKeys::pauseArrows(); return false; } // the host may show another window now
+    if ((vk != VK_UP && vk != VK_DOWN) || arrowKeys.list == nullptr || ! arrowKeys.list->isShowing() || juce::Component::getCurrentlyModalComponent() != nullptr) return false;
+    if (! HostKeys::underTest) for (int k : { VK_SHIFT, VK_CONTROL, VK_MENU }) if ((GetKeyState (k) & 0x8000) != 0) return false;
+    if (down) { const auto move = arrowKeys.move; move (vk == VK_DOWN ? 1 : -1); }
+    return true;
+}
 // True when the box used the key, so that nobody else gets it.
 bool take (WPARAM vk, LPARAM info, bool down)
 {
+    if (takeArrow (vk, down)) return true;
     auto* box = session.box.getComponent(); if (! session.active || box == nullptr || ! box->isShowing()) return false;
     const auto held = [] (int k) { return (! HostKeys::underTest || HostKeys::testHoldsKeys) && (GetKeyState (k) & 0x8000) != 0; };
     switch (vk) { case VK_SHIFT: case VK_CONTROL: case VK_MENU: case VK_LSHIFT: case VK_RSHIFT: case VK_LCONTROL: case VK_RCONTROL: case VK_LMENU: case VK_RMENU:
@@ -67,6 +85,7 @@ LRESULT CALLBACK messageHook (int code, WPARAM remove, LPARAM p)
         if ((down || up) && take (m.wParam, m.lParam, down)) { m = {}; m.message = WM_NULL; return 0; }
         const bool click = m.message == WM_LBUTTONDOWN || m.message == WM_RBUTTONDOWN || m.message == WM_MBUTTONDOWN || m.message == WM_NCLBUTTONDOWN || m.message == WM_NCRBUTTONDOWN;
         if (click && session.active && m.hwnd != session.window) HostKeys::stop();
+        if (click && arrowKeys.keys != nullptr && m.hwnd != arrowKeys.window) HostKeys::pauseArrows();
     }
     return CallNextHookEx (nullptr, code, remove, p);
 }
@@ -101,8 +120,25 @@ void HostKeys::stop()
     if (box != nullptr) { box->removeColour (juce::TextEditor::highlightColourId); box->setHighlightedRegion ({}); if (box->hasKeyboardFocus (true)) box->giveAwayKeyboardFocus(); box->repaint(); }
     if (ended) ended();
 }
+static void resumeArrows()
+{
+   #if JUCE_WINDOWS
+    auto* list = arrowKeys.list.getComponent(); if (arrowKeys.keys != nullptr || list == nullptr || ! list->isShowing() || list->getPeer() == nullptr) return;
+    arrowKeys.window = static_cast<HWND> (list->getPeer()->getNativeHandle());
+    const auto module = static_cast<HINSTANCE> (juce::Process::getCurrentModuleInstanceHandle()); const auto thread = GetCurrentThreadId();
+    arrowKeys.keys = SetWindowsHookExW (WH_KEYBOARD, keyHook, module, thread); arrowKeys.messages = SetWindowsHookExW (WH_GETMESSAGE, messageHook, module, thread);
+   #endif
+}
+void HostKeys::arrows (juce::Component& list, std::function<void (int)> move) { pauseArrows(); arrowKeys.list = &list; arrowKeys.move = std::move (move); resumeArrows(); }
+void HostKeys::pauseArrows()
+{
+   #if JUCE_WINDOWS
+    for (auto* h : { &arrowKeys.keys, &arrowKeys.messages }) if (*h != nullptr) { UnhookWindowsHookEx (*h); *h = nullptr; }
+   #endif
+}
 void HostKeys::clicked (const juce::MouseEvent& e)
 {
+    resumeArrows();
     auto* box = dynamic_cast<juce::TextEditor*> (e.eventComponent); if (box == nullptr && e.eventComponent != nullptr) box = e.eventComponent->findParentComponentOfClass<juce::TextEditor>();
     if (box == nullptr) stop(); else if (box->isEnabled() && ! box->isReadOnly() && ! typingIn (box)) { start (*box); session.fresh = ! e.mods.isPopupMenu(); }
 }
@@ -113,6 +149,7 @@ void HostKeys::released (const juce::MouseEvent& e)
 
 void HostKeys::tick (juce::Component& editor)
 {
+    if (arrowKeys.list == nullptr || ! arrowKeys.list->isShowing()) pauseArrows();
     if (auto* box = session.box.getComponent(); session.active && (box == nullptr || editor.isParentOf (box)))
     {
         if (box == nullptr || ! box->isShowing() || (! underTest && ! juce::Process::isForegroundProcess())) stop();
